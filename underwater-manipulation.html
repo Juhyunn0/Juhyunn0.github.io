@@ -4,9 +4,9 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Robust underwater manipulation — Juhyun Jung</title>
+<title>Swim-out-of-Sim: Precise and Robust Underwater Manipulation with Sim-to-Real Controller — Juhyun Jung</title>
 <meta content="Taking a diffusion-policy manipulation framework out of a static pool and into real ocean dynamics: depth-based domain transfer, self-supervised affordance learning, why it fell below 5% at Hopkins Marine Station, and the disturbance-aware control stack being built in response." name="description"/>
-<meta content="Robust underwater manipulation — Juhyun Jung" property="og:title"/>
+<meta content="Swim-out-of-Sim: Precise and Robust Underwater Manipulation with Sim-to-Real Controller — Juhyun Jung" property="og:title"/>
 <meta content="Taking a diffusion-policy manipulation framework out of a static pool and into real ocean dynamics: depth-based domain transfer, self-supervised affordance learning, why it fell below 5% at Hopkins Marine Station, and the disturbance-aware control stack being built in response." property="og:description"/>
 <meta content="article" property="og:type"/>
 <meta content="#F6F4EE" name="theme-color"/>
@@ -44,7 +44,7 @@ gtag('config', 'G-YJNN4WK6NG');
 <a class="m-cta" href="Juhyun_Jung_CV_1.pdf" rel="noopener" target="_blank">View the CV →</a>
 <div class="m-meta">Stanford BDML · Underwater robotics</div>
 </nav>
-<main data-build="2026-10-06b" id="main" tabindex="-1">
+<main data-build="2026-12-04a" id="main" tabindex="-1">
 <section class="pcover" data-blk="b108">
 <video autoplay="" aria-label="Project cover: the title &#8220;UMI under Water — robust manipulation in dynamic ocean environments&#8221; over footage of the ROV reaching for a white pitcher on the seabed." data-inline="always" height="1080" loop="" muted="" playsinline="" poster="assets/media/img/poster-manipulation-cover.jpg" preload="auto" width="1920">
 <source src="assets/media/vid/manipulation-cover.mp4" type="video/mp4"/>
@@ -54,7 +54,7 @@ gtag('config', 'G-YJNN4WK6NG');
 <div class="wrap" data-wrap="w1">
 <div class="kicker" data-blk="b1" data-reveal="">
 <span class="st" data-ed="t1">In progress</span>
-<span>Robust underwater manipulation</span>
+<span>Swim-out-of-Sim: Precise and Robust Underwater Manipulation with Sim-to-Real Controller</span>
 <span>2025-26</span>
 </div>
 <h1 data-blk="b2" data-d="60" data-ed="t2" data-reveal="">Manipulation that keeps working when the ocean moves.</h1>
@@ -75,6 +75,8 @@ gtag('config', 'G-YJNN4WK6NG');
 <a href="#field">Field</a>
 <a href="#reality">Reality</a>
 <a href="#rebuild">Rebuild</a>
+<a href="#rl-controller">RL controller</a>
+<a href="#tasks">Tasks</a>
 <a href="#control">Control</a>
 <a href="#simulation">Simulation</a>
 <a href="#transfer">Transfer</a>
@@ -309,7 +311,7 @@ gtag('config', 'G-YJNN4WK6NG');
 </div>
 </div>
 <figure class="fig plain" data-blk="b112" data-d="60" data-reveal="">
-<img alt="Block diagram of the rebuilt loop. A 1 x 244 x 244 depth map and proprioception enter a diffusion policy running at 1 Hz, with a ViT-B/16 CLIP encoder and a 1D U-Net denoiser. It emits a 16-step horizon end-effector trajectory of dx, dy, dz, dyaw and gripper, which an MPC at 20 Hz turns into thruster commands, fed by a relative-pose state estimate at 20 Hz." decoding="async" loading="lazy" src="assets/media/img/current-pipeline.png" width="1110" height="606"/>
+<img alt="The entire architecture in three panels. (a) Train the policy on land, with a handheld gripper: demonstrations recorded on land train a diffusion policy. (b) Train the controller in simulation: an RL controller is trained on reward from a simulated vehicle. (c) Deploy both underwater, with no fine-tuning: a stereo camera feeds FoundationStereo depth to the diffusion policy at 2 Hz, which together with proprioception produces an end-effector trajectory; the RL controller at 20 Hz turns that trajectory and the estimated state into commands for the 8 thrusters." decoding="async" loading="lazy" src="assets/media/img/entire-architecture.png" width="1648" height="514"/>
 </figure>
 <div class="prose" data-blk="b37" data-reveal="">
 <p data-ed="t118">The rebuilt loop runs in order: stereo depth, the SAM2-Tiny mask and the IMU give the state; the policy turns state into a relative end-effector trajectory; an MPC turns that into thrust. The disturbance observer sits alongside the MPC.</p>
@@ -323,11 +325,63 @@ gtag('config', 'G-YJNN4WK6NG');
 <p data-blk="b100" data-ed="t125" data-reveal="">Waves and currents are not random.<br/>They are quasi-periodic. So they can be predicted.</p>
 <div class="src" data-blk="b101" data-d="160" data-ed="t126" data-reveal="">The bet the rebuild rests on</div>
 </section>
-<!-- 08 CONTROL -->
+<!-- 08 RL CONTROLLER -->
+<section class="section bg-paper" id="rl-controller">
+<div class="wrap" data-wrap="w16">
+<div class="section-head measure" data-blk="b115">
+<div class="eyebrow gold" data-ed="t188" data-reveal="">08 · RL controller</div>
+<h2 class="h2" data-d="60" data-ed="t189" data-reveal="">Reinforcement learning low-level controller</h2>
+<p class="lead" data-d="140" data-ed="t190" data-reveal="">A controller trained in simulation is only as good as the water it was trained in. The first thing to get right is drag.</p>
+</div>
+<div class="prose" data-blk="b116" data-reveal="">
+<p data-ed="t191">Underwater simulators used for navigation usually compute drag from an <strong>inertia box</strong>: the vehicle is treated as a rectangular box, and drag is worked out from that box. Set against CFD on the real geometry, the result is very different.</p>
+</div>
+<figure class="fig plain" data-blk="b117" data-d="60" data-reveal="">
+<img alt="Left, the ROV inside the blue inertia box that Isaac Sim uses to approximate it, shown from two angles. Right, four silhouettes of the ROV, each with a black arrow for the direction of motion, a blue arrow for the drag the box model predicts and an orange arrow for the drag from CFD. The blue and orange arrows differ in length, and in several views also in direction." decoding="async" loading="lazy" src="assets/media/img/drag-inertia-box-vs-cfd.png" width="1024" height="460"/>
+<figcaption data-ed="t192">Inertia-box drag (blue, Isaac Sim) against CFD (orange) for the same motion (black). The two disagree in size, and often in direction.</figcaption>
+</figure>
+<figure class="fig plain" data-blk="b118" data-d="60" data-reveal="">
+<img alt="Bar charts of drag force along x, y and z for motion in each of the six axis directions at 0.1 m/s. Top row, the inertia box: 0.64 N for forward and backward motion, 1.17 N for left and right, 0.99 N for up and down, and zero on every other axis. Bottom row, CFD: 0.46 to 0.47 N for forward and backward, 0.56 N for left and right, 0.88 N up and 0.99 N down, with small forces on the other axes. Beside the charts, the ROV inside a sphere of sampled motion directions." decoding="async" loading="lazy" src="assets/media/img/drag-inertia-box-vs-cfd-forces.png" width="1038" height="344"/>
+<figcaption data-ed="t193">The same comparison in numbers, at 0.1 m/s. Along y the inertia box predicts 1.17 N where CFD gives 0.56 N, about twice as much.</figcaption>
+</figure>
+<div class="prose" data-blk="b119" data-reveal="">
+<p data-ed="t194">So we built a <strong>surrogate drag model</strong> from CFD. OpenFOAM simulations of the vehicle give a drag dataset; a small network learns to map the vehicle's linear and angular velocity to the force and torque on it; and that network supplies the drag during RL training.</p>
+</div>
+<figure class="fig plain" data-blk="b120" data-d="60" data-reveal="">
+<img alt="Three stages left to right. Drag Dataset: OpenFOAM streamlines flowing around the ROV, coloured by pressure. Surrogate Drag Model: a neural network taking v_x, v_y, v_z, w_x, w_y, w_z and outputting F_x, F_y, F_z, tau_x, tau_y, tau_z. RL Training: simulated ROVs following a path." decoding="async" loading="lazy" src="assets/media/img/cfd-surrogate-drag.png" width="1010" height="322"/>
+<figcaption data-ed="t195">From OpenFOAM to a surrogate drag model, (v, ω) → (F, τ), to RL training.</figcaption>
+</figure>
+<div class="prose" data-blk="b121" data-reveal="">
+<p data-ed="t196">The full RL architecture is below. The controller tracks a moving reference at 20 Hz and commands all eight thrusters as PWM. The simulated vehicle runs with the CFD drag and random buoyancy. The controller never sees the true state: it gets the output of a state estimator, which is fed AprilTag, DVL and IMU readings with random delay and noise added.</p>
+</div>
+<figure class="fig plain" data-blk="b122" data-d="60" data-reveal="">
+<img alt="The RL architecture. A reference trajectory enters the RL controller, running at 20 Hz, which sends PWM commands to 8 thrusters of a simulated vehicle with CFD drag and random buoyancy. The simulation returns a reward to the controller, and its true state passes through AprilTag, DVL and IMU with random delay and noise into a state estimator, whose estimated state is fed back to the controller. Below, three panels: (a) Moving reference, simulated ROVs following a path toward a reference; (b) Drag from CFD, OpenFOAM streamlines feeding an MLP surrogate that maps v and omega to F and tau; (c) Reward, r_t = r_pos + r_vel + r_att + r_act minus kappa_t r_pen, with narrow and wide position-reward curves over 0 to 0.6 m of position error and a penalty on opposing thrust." decoding="async" loading="lazy" src="assets/media/img/rl-architecture.png" width="1632" height="544"/>
+<figcaption data-ed="t197">The RL architecture. (a) A moving reference. (b) Drag from the CFD surrogate. (c) The reward: position, velocity, attitude and action terms, minus a penalty on thrusters pushing against each other.</figcaption>
+</figure>
+</div>
+</section>
+<!-- 09 TASKS -->
+<section class="section bg-ink" id="tasks">
+<div class="wrap" data-wrap="w17">
+<div class="section-head measure" data-blk="b123">
+<div class="eyebrow acc" data-ed="t198" data-reveal="">09 · Tasks</div>
+<h2 class="h2" data-d="60" data-ed="t199" data-reveal="">Task overview</h2>
+<p class="lead" data-d="140" data-ed="t200" data-reveal="">Four tasks: grasping, cable hooking, peg-in-hole insertion, and valve turning.</p>
+</div>
+<div class="prose" data-blk="b124" data-reveal="">
+<p data-ed="t201">For grasping and peg-in-hole we install an <strong>external thruster</strong> next to the task, so both are carried out with a disturbance pushing on the vehicle.</p>
+</div>
+<figure class="fig" data-blk="b125" data-d="60" data-reveal="">
+<img alt="Four tasks in columns, each shown on land in the top row and under water in the bottom row. (a) Grasping: the handheld gripper reaching for a can on land, and the ROV grasping an object under water beside a flow thruster. (b) Cable hooking: hooking a ring on a post. (c) Peg-in-hole insertion: a red peg driven into a fixture, labelled 3 mm clearance under water. (d) Valve turning: turning a ship's wheel. Dotted yellow arrows mark each trajectory." decoding="async" loading="lazy" src="assets/media/img/task-overview.jpg" width="1660" height="504"/>
+<figcaption data-ed="t202">Each task on land (top) and under water (bottom): (a) grasping, with the flow thruster; (b) cable hooking; (c) peg-in-hole insertion at 3 mm clearance; (d) valve turning.</figcaption>
+</figure>
+</div>
+</section>
+<!-- 10 CONTROL -->
 <section class="section bg-paper" id="control">
 <div class="wrap" data-wrap="w9">
 <div class="section-head measure" data-blk="b40">
-<div class="eyebrow gold" data-ed="t127" data-reveal="">08 · What works today</div>
+<div class="eyebrow gold" data-ed="t127" data-reveal="">10 · What works today</div>
 <h2 class="h2" data-d="60" data-ed="t128" data-reveal="">MPC alone, on simple trajectories.</h2>
 <p class="lead" data-d="140" data-ed="t129" data-reveal="">The observer is not in the loop yet. What is running right now is the model predictive controller by itself, on tests small enough that I can see exactly what failed.</p>
 </div>
@@ -364,11 +418,11 @@ gtag('config', 'G-YJNN4WK6NG');
 </div>
 </div>
 </section>
-<!-- 09 SIMULATION -->
+<!-- 11 SIMULATION -->
 <section class="section bg-ink" id="simulation">
 <div class="wrap" data-wrap="w10">
 <div class="section-head measure" data-blk="b46">
-<div class="eyebrow acc" data-ed="t147" data-reveal="">09 · Simulation</div>
+<div class="eyebrow acc" data-ed="t147" data-reveal="">11 · Simulation</div>
 <h2 class="h2" data-d="60" data-ed="t148" data-reveal="">Real Ocean Simulation</h2>
 <p class="lead" data-d="140" data-ed="t149" data-reveal="">The reinforcement-learning controller is planned, not built. What is being built is the environment I would train it in: a simulation that mimics ocean conditions, so a low-level controller has somewhere to fail cheaply.</p>
 </div>
@@ -398,11 +452,11 @@ gtag('config', 'G-YJNN4WK6NG');
 </div>
 </div>
 </section>
-<!-- 10 TRANSFER -->
+<!-- 12 TRANSFER -->
 <section class="section bg-paper" id="transfer">
 <div class="wrap" data-wrap="w11">
 <div class="section-head measure" data-blk="b50">
-<div class="eyebrow gold" data-ed="t156" data-reveal="">10 · Where this goes</div>
+<div class="eyebrow gold" data-ed="t156" data-reveal="">12 · Where this goes</div>
 <h2 class="h2" data-d="60" data-ed="t157" data-reveal="">Land-to-water zero-shot transfer</h2>
 <p class="lead" data-d="140" data-ed="t158" data-reveal="">The change in the action space was made to fix overshoot and cross-platform transfer. It also opens something the old pipeline could not reach.</p>
 </div>
