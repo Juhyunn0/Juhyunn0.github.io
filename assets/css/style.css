@@ -100,8 +100,8 @@ h2 {
 
 /* ---------- updates ---------- */
 
-.updates { list-style: none; margin: 0; padding: 0 0 0 28px; }
-.updates li { display: grid; grid-template-columns: 7.2em minmax(0, 1fr); column-gap: 10px; margin: 0 0 6px; }
+.updates { list-style: none; margin: 0; padding: 0; font-size: 16px; }
+.updates li { display: grid; grid-template-columns: 6.4em minmax(0, 1fr); column-gap: 10px; margin: 0 0 6px; }
 
 /* ---------- research ---------- */
 
